@@ -829,6 +829,9 @@
       <button class="tab-btn" data-game="cs2" role="tab" aria-selected="false">
         Counter-Strike 2 (Benchmark Map Dust2)
       </button>
+      <button class="tab-btn" data-game="xmrig" role="tab" aria-selected="false">
+        Monero (xmrig)
+      </button>
     </nav>
 
     <!-- Controls Bar -->
@@ -856,7 +859,7 @@
       <div class="card-header">
         <div>
           <h2 class="card-title" id="chartTitle"></h2>
-          <p class="card-hint">Нажмите на любую строку, чтобы выбрать её как базу (сравнение по всем метрикам FPS)</p>
+          <p class="card-hint" id="chartHint">Нажмите на любую строку, чтобы выбрать её как базу (сравнение по всем метрикам FPS)</p>
         </div>
         <div class="legend" id="chartLegend"></div>
       </div>
@@ -920,6 +923,13 @@
         { id: "cs2-rick", user: "Rick Dalton", cpu: "Ryzen 7 5700X3D", brand: "amd-x3d", ram: "32 ГБ DDR4-3200 CL16", res: "1280×720 (16:9)", avg: 665.8, p1: 224.4 },
         { id: "cs2-steam-deck", user: "Steam Deck", cpu: "AMD Zen 2 APU (4c/8t)", brand: "amd", ram: "16 ГБ LPDDR5", res: "1280×800 (16:10)", avg: 137.0, p1: 81.3 },
         { id: "cs2-mba-m4", user: "MacBook Air M4", cpu: "Apple M4 (10-core)", brand: "apple", ram: "16 ГБ LPDDR5X", res: "1280×720 (16:9)", avg: 103.1, p1: 65.1 }
+      ],
+      xmrig: [
+        { id: "xmrig-rabbit", user: "B_Rabbit", cpu: "Ryzen 9 5950X (CCD0 4525 МГц, CCD1 4450 МГц)", brand: "amd", ram: "32 ГБ DDR4-3800 CL16", hashrate: 18000 },
+        { id: "xmrig-rick-5800x", user: "Rick Dalton", cpu: "Ryzen 7 5800X (4.45 GHz)", brand: "amd", ram: "16 ГБ DDR4-3733 CL15", hashrate: 9400 },
+        { id: "xmrig-spider", user: "Spider-Super", cpu: "Ryzen 5 7500F (PBO)", brand: "amd", ram: "32 ГБ DDR5-6000 CL30", hashrate: 9300 },
+        { id: "xmrig-leeds", user: "Leeds", cpu: "Ryzen 7 5700X3D", brand: "amd-x3d", ram: "16 ГБ DDR4-3200 CL16", hashrate: 8500 },
+        { id: "xmrig-rick-3600", user: "Rick Dalton", cpu: "Ryzen 5 3600 (4.4 GHz)", brand: "amd", ram: "16 ГБ DDR4-3800 CL16", hashrate: 8200 }
       ]
     };
 
@@ -944,6 +954,7 @@
     const elBaseSelect = document.getElementById("baseSelect");
     const elSortSelect = document.getElementById("sortSelect");
     const elChartTitle = document.getElementById("chartTitle");
+    const elChartHint = document.getElementById("chartHint");
     const elChartLegend = document.getElementById("chartLegend");
     const elChartList = document.getElementById("chartList");
     const elSearchInput = document.getElementById("searchInput");
@@ -956,6 +967,9 @@
     function getCurrentItems() {
       if (state.game === "sottr") {
         return DATA.sottr[state.preset].slice();
+      }
+      if (state.game === "xmrig") {
+        return DATA.xmrig.slice();
       }
       return DATA.cs2.slice();
     }
@@ -1020,10 +1034,12 @@
        ========================================= */
     function populateControls() {
       const isSottr = state.game === "sottr";
+      const isXmrig = state.game === "xmrig";
+      const primaryMetric = isXmrig ? "hashrate" : "avg";
       elPresetGroup.classList.toggle("hidden", !isSottr);
 
       // Base comparison dropdown
-      const items = getCurrentItems().sort((a, b) => b.avg - a.avg);
+      const items = getCurrentItems().sort((a, b) => (b[primaryMetric] || 0) - (a[primaryMetric] || 0));
       let baseOptions = `<option value="">Без базы</option>`;
       items.forEach((item) => {
         const label = item.user ? `${item.user} (${item.cpu})` : item.cpu;
@@ -1039,13 +1055,17 @@
             { value: "p95", label: "По 95% FPS" },
             { value: "p1", label: "По 1% (Мин.)" }
           ]
-        : [
-            { value: "avg", label: "По Avg FPS" },
-            { value: "p1", label: "По 1% (P1)" }
-          ];
+        : isXmrig
+          ? [
+              { value: "hashrate", label: "По хэшрейту (H/s)" }
+            ]
+          : [
+              { value: "avg", label: "По Avg FPS" },
+              { value: "p1", label: "По 1% (P1)" }
+            ];
 
-      if (!sortOptions.some((o) => o.value === state.sortBy) && ["avg", "p95", "p1"].includes(state.sortBy)) {
-        state.sortBy = "avg";
+      if (!sortOptions.some((o) => o.value === state.sortBy) && ["avg", "p95", "p1", "hashrate"].includes(state.sortBy)) {
+        state.sortBy = primaryMetric;
       }
 
       elSortSelect.innerHTML = sortOptions
@@ -1061,17 +1081,24 @@
        ========================================= */
     function renderChart() {
       const isSottr = state.game === "sottr";
+      const isXmrig = state.game === "xmrig";
+      const primaryMetric = isXmrig ? "hashrate" : "avg";
       const items = getCurrentItems();
       const sorted = getSortedItems(items);
       const baseItem = items.find((x) => x.id === state.baseId) || null;
-      const maxVal = Math.max(...items.map((x) => x.avg || 0), 1);
+      const maxVal = Math.max(...items.map((x) => x[primaryMetric] || 0), 1);
 
-      // Chart title
+      // Chart title and hint
       if (isSottr) {
         const presetName = state.preset === "low" ? "Минималки" : "Высокие";
         elChartTitle.textContent = `Shadow of the Tomb Raider (Demo) — ${presetName}`;
+        elChartHint.textContent = "Нажмите на любую строку, чтобы выбрать её как базу (сравнение по всем метрикам FPS)";
+      } else if (isXmrig) {
+        elChartTitle.textContent = "Monero (xmrig)";
+        elChartHint.textContent = "Нажмите на любую строку, чтобы выбрать её как базу (сравнение по хэшрейту H/s)";
       } else {
         elChartTitle.textContent = "Counter-Strike 2 (Benchmark Map Dust2)";
+        elChartHint.textContent = "Нажмите на любую строку, чтобы выбрать её как базу (сравнение по всем метрикам FPS)";
       }
 
       // Legend
@@ -1081,24 +1108,20 @@
           <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p95)"></span>95%</span>
           <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>1% (Мин.)</span>
         `
-        : `
-          <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Avg</span>
-          <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>1% (P1)</span>
-        `;
+        : isXmrig
+          ? `
+            <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Хэшрейт (H/s)</span>
+          `
+          : `
+            <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Avg</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>1% (P1)</span>
+          `;
 
       // Rows
       elChartList.innerHTML = sorted
         .map((item, idx) => {
           const rank = idx + 1;
           const isBase = baseItem && baseItem.id === item.id;
-          const avgWidth = Math.max(0, Math.min(100, ((item.avg || 0) / maxVal) * 100)).toFixed(2);
-          const p95Width = isSottr ? Math.max(0, Math.min(100, ((item.p95 || 0) / maxVal) * 100)).toFixed(2) : "0";
-          const p1Width = Math.max(0, Math.min(100, ((item.p1 || 0) / maxVal) * 100)).toFixed(2);
-
-          // Independent deltas per metric
-          const avgDeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "avg"));
-          const p95DeltaHtml = isSottr ? renderDeltaBadge(getMetricDelta(item, baseItem, "p95")) : "";
-          const p1DeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "p1"));
 
           // Special display rule: if user is empty, show CPU as plain .user-name without .cpu-tag badge
           const userTopHtml = item.user
@@ -1108,38 +1131,60 @@
           const ramHtml = item.ram ? `<span>${escapeHtml(item.ram)}</span>` : "";
 
           // Render resolution pill only for CS2
-          const resHtml = !isSottr && item.res ? `<span class="res-pill">${escapeHtml(item.res)}</span>` : "";
+          const resHtml = state.game === "cs2" && item.res ? `<span class="res-pill">${escapeHtml(item.res)}</span>` : "";
 
-          const barsHtml = isSottr
-            ? `
+          let barsHtml = "";
+          if (isXmrig) {
+            const hashWidth = Math.max(0, Math.min(100, ((item.hashrate || 0) / maxVal) * 100)).toFixed(2);
+            const hashDeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "hashrate"));
+            barsHtml = `
               <div class="bar-line">
-                <span class="bar-label">Avg</span>
-                <div class="bar-track"><div class="bar-fill avg" data-width="${avgWidth}%"></div></div>
-                <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.avg)}</span>${avgDeltaHtml}</div>
-              </div>
-              <div class="bar-line">
-                <span class="bar-label">95%</span>
-                <div class="bar-track"><div class="bar-fill p95" data-width="${p95Width}%"></div></div>
-                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p95)}</span>${p95DeltaHtml}</div>
-              </div>
-              <div class="bar-line">
-                <span class="bar-label">1% (Мин.)</span>
-                <div class="bar-track"><div class="bar-fill p1" data-width="${p1Width}%"></div></div>
-                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p1)}</span>${p1DeltaHtml}</div>
-              </div>
-            `
-            : `
-              <div class="bar-line">
-                <span class="bar-label">Avg</span>
-                <div class="bar-track"><div class="bar-fill avg" data-width="${avgWidth}%"></div></div>
-                <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.avg)}</span>${avgDeltaHtml}</div>
-              </div>
-              <div class="bar-line">
-                <span class="bar-label">1% (P1)</span>
-                <div class="bar-track"><div class="bar-fill p1" data-width="${p1Width}%"></div></div>
-                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p1)}</span>${p1DeltaHtml}</div>
+                <span class="bar-label">H/s</span>
+                <div class="bar-track"><div class="bar-fill avg" data-width="${hashWidth}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.hashrate)}</span>${hashDeltaHtml}</div>
               </div>
             `;
+          } else {
+            const avgWidth = Math.max(0, Math.min(100, ((item.avg || 0) / maxVal) * 100)).toFixed(2);
+            const p95Width = isSottr ? Math.max(0, Math.min(100, ((item.p95 || 0) / maxVal) * 100)).toFixed(2) : "0";
+            const p1Width = Math.max(0, Math.min(100, ((item.p1 || 0) / maxVal) * 100)).toFixed(2);
+
+            // Independent deltas per metric
+            const avgDeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "avg"));
+            const p95DeltaHtml = isSottr ? renderDeltaBadge(getMetricDelta(item, baseItem, "p95")) : "";
+            const p1DeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "p1"));
+
+            barsHtml = isSottr
+              ? `
+                <div class="bar-line">
+                  <span class="bar-label">Avg</span>
+                  <div class="bar-track"><div class="bar-fill avg" data-width="${avgWidth}%"></div></div>
+                  <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.avg)}</span>${avgDeltaHtml}</div>
+                </div>
+                <div class="bar-line">
+                  <span class="bar-label">95%</span>
+                  <div class="bar-track"><div class="bar-fill p95" data-width="${p95Width}%"></div></div>
+                  <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p95)}</span>${p95DeltaHtml}</div>
+                </div>
+                <div class="bar-line">
+                  <span class="bar-label">1% (Мин.)</span>
+                  <div class="bar-track"><div class="bar-fill p1" data-width="${p1Width}%"></div></div>
+                  <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p1)}</span>${p1DeltaHtml}</div>
+                </div>
+              `
+              : `
+                <div class="bar-line">
+                  <span class="bar-label">Avg</span>
+                  <div class="bar-track"><div class="bar-fill avg" data-width="${avgWidth}%"></div></div>
+                  <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.avg)}</span>${avgDeltaHtml}</div>
+                </div>
+                <div class="bar-line">
+                  <span class="bar-label">1% (P1)</span>
+                  <div class="bar-track"><div class="bar-fill p1" data-width="${p1Width}%"></div></div>
+                  <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p1)}</span>${p1DeltaHtml}</div>
+                </div>
+              `;
+          }
 
           return `
             <div class="chart-row${isBase ? " is-base" : ""}" data-id="${escapeHtml(item.id)}">
@@ -1196,6 +1241,7 @@
 
     function renderTable() {
       const isSottr = state.game === "sottr";
+      const isXmrig = state.game === "xmrig";
       const allItems = getCurrentItems();
       const baseItem = allItems.find((x) => x.id === state.baseId) || null;
 
@@ -1208,14 +1254,21 @@
             { key: "p95", label: "95% FPS", num: true },
             { key: "p1", label: "1% (Мин.)", num: true }
           ]
-        : [
-            { key: "user", label: "Юзер", num: false },
-            { key: "cpu", label: "Процессор", num: false },
-            { key: "ram", label: "ОЗУ", num: false },
-            { key: "res", label: "Разрешение", num: false },
-            { key: "avg", label: "Avg FPS", num: true },
-            { key: "p1", label: "1% (P1)", num: true }
-          ];
+        : isXmrig
+          ? [
+              { key: "user", label: "Юзер", num: false },
+              { key: "cpu", label: "Процессор", num: false },
+              { key: "ram", label: "ОЗУ", num: false },
+              { key: "hashrate", label: "Хэшрейт (H/s)", num: true }
+            ]
+          : [
+              { key: "user", label: "Юзер", num: false },
+              { key: "cpu", label: "Процессор", num: false },
+              { key: "ram", label: "ОЗУ", num: false },
+              { key: "res", label: "Разрешение", num: false },
+              { key: "avg", label: "Avg FPS", num: true },
+              { key: "p1", label: "1% (P1)", num: true }
+            ];
 
       elTableHead.innerHTML =
         "<tr>" +
@@ -1239,7 +1292,7 @@
             state.sortBy = key;
             state.sortDir = ["user", "cpu", "ram", "res"].includes(key) ? "asc" : "desc";
           }
-          if (["avg", "p95", "p1"].includes(state.sortBy)) {
+          if (["avg", "p95", "p1", "hashrate"].includes(state.sortBy)) {
             elSortSelect.value = state.sortBy;
           }
           renderAll();
@@ -1250,7 +1303,7 @@
       const q = state.search.trim().toLowerCase();
       const filtered = allItems.filter((item) => {
         if (!q) return true;
-        const haystack = [item.user, item.cpu, item.ram, isSottr ? "" : item.res || ""]
+        const haystack = [item.user, item.cpu, item.ram, state.game === "cs2" ? item.res || "" : ""]
           .join(" ")
           .toLowerCase();
         return haystack.includes(q);
@@ -1279,6 +1332,18 @@
           const ramCellHtml = item.ram
             ? escapeHtml(item.ram)
             : `<span style="color: var(--text-muted)">—</span>`;
+
+          if (isXmrig) {
+            const hashCell = renderTableMetricCell(item.hashrate, "val-avg", getMetricDelta(item, baseItem, "hashrate"));
+            return `
+              <tr class="${isBase ? "is-base" : ""}" data-id="${escapeHtml(item.id)}">
+                <td>${userCellHtml}</td>
+                <td>${cpuCellHtml}</td>
+                <td>${ramCellHtml}</td>
+                ${hashCell}
+              </tr>
+            `;
+          }
 
           const avgCell = renderTableMetricCell(item.avg, "val-avg", getMetricDelta(item, baseItem, "avg"));
           const p1Cell = renderTableMetricCell(item.p1, "val-p1", getMetricDelta(item, baseItem, "p1"));
@@ -1336,7 +1401,7 @@
         if (state.game === game) return;
         state.game = game;
         state.baseId = "";
-        state.sortBy = "avg";
+        state.sortBy = game === "xmrig" ? "hashrate" : "avg";
         state.sortDir = "desc";
         elTabs.forEach((b) => {
           const active = b.getAttribute("data-game") === game;
