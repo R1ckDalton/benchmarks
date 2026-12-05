@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Результаты бенчмарков</title>
+  <style>
+    /* =========================================
+       Design Tokens & Base Theme
+       ========================================= */
+    :root {
+      --bg-page: #0b0e14;
+      --bg-surface: #121722;
+      --bg-surface-2: #171e2c;
+      --bg-row: #141a26;
+      --bg-row-hover: #1b2333;
+      --bg-row-base: #192638;
+      --border: #232d40;
+      --border-strong: #2f3d57;
+      --text-main: #edf2f7;
+      --text-muted: #8b9bb4;
+      --text-dim: #64748b;
+
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+
+      --bar-avg: #38bdf8;
+      --bar-p95: #34d399;
+      --bar-p1: #fbbf24;
+      --bar-track: #1d2536;
+
+      --amd-x3d-bg: rgba(251, 191, 36, 0.12);
+      --amd-x3d-text: #fcd34d;
+      --amd-x3d-border: rgba(251, 191, 36, 0.28);
+
+      --amd-bg: rgba(251, 146, 60, 0.12);
+      --amd-text: #fdba74;
+      --amd-border: rgba(251, 146, 60, 0.28);
+
+      --intel-bg: rgba(56, 189, 248, 0.12);
+      --intel-text: #7dd3fc;
+      --intel-border: rgba(56, 189, 248, 0.28);
+
+      --apple-bg: rgba(226, 232, 240, 0.12);
+      --apple-text: #e2e8f0;
+      --apple-border: rgba(226, 232, 240, 0.28);
+
+      --pos: #34d399;
+      --neg: #f87171;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      overflow-x: hidden;
+      max-width: 100%;
+      width: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding: 28px 18px 56px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      min-width: 0;
+    }
+
+    /* =========================================
+       Header
+       ========================================= */
+    .header {
+      margin-bottom: 22px;
+    }
+
+    .header h1 {
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .header h1 span {
+      color: var(--accent);
+    }
+
+    /* =========================================
+       Game Tabs
+       ========================================= */
+    .tabs-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: var(--radius-lg);
+      margin-bottom: 16px;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+      min-width: 0;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #06131f;
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    /* =========================================
+       Controls Bar
+       ========================================= */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .preset-group {
+      display: inline-flex;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+
+    .preset-group.hidden {
+      display: none;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      min-width: 0;
+    }
+
+    .preset-btn:hover {
+      color: var(--text-main);
+    }
+
+    .preset-btn.active {
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+
+    .controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-left: auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .control-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .control-field span {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .control-field select {
+      appearance: none;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 30px 7px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      width: 100%;
+      max-width: 260px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b9bb4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      transition: border-color 0.15s ease;
+    }
+
+    .control-field select:hover,
+    .control-field select:focus {
+      border-color: var(--accent);
+    }
+
+    /* =========================================
+       Card Containers
+       ========================================= */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 22px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      min-width: 0;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .card-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      min-width: 0;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* =========================================
+       Chart Rows
+       ========================================= */
+    .chart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 36px 285px minmax(0, 1fr);
+      align-items: center;
+      gap: 16px;
+      background: var(--bg-row);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+      min-width: 0;
+    }
+
+    .chart-row:hover {
+      background: var(--bg-row-hover);
+      border-color: var(--border-strong);
+    }
+
+    .chart-row.is-base {
+      background: var(--bg-row-base);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    /* Uniform neutral rank badge for all positions */
+    .rank-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .user-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .user-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .user-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .cpu-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      max-width: 100%;
+      white-space: normal;
+      line-height: 1.3;
+    }
+
+    .cpu-tag.amd-x3d {
+      background: var(--amd-x3d-bg);
+      color: var(--amd-x3d-text);
+      border-color: var(--amd-x3d-border);
+    }
+
+    .cpu-tag.amd {
+      background: var(--amd-bg);
+      color: var(--amd-text);
+      border-color: var(--amd-border);
+    }
+
+    .cpu-tag.intel {
+      background: var(--intel-bg);
+      color: var(--intel-text);
+      border-color: var(--intel-border);
+    }
+
+    .cpu-tag.apple {
+      background: var(--apple-bg);
+      color: var(--apple-text);
+      border-color: var(--apple-border);
+    }
+
+    .user-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .res-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    /* Horizontal Bars - Uniform 11px height & full-width grid alignment */
+    .bars-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .bar-line {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr) 116px;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .bar-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 11px;
+      background: var(--bar-track);
+      border-radius: 4px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .bar-fill {
+      height: 11px;
+      width: 0%;
+      border-radius: 4px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill.avg {
+      background: linear-gradient(90deg, #0ea5e9, var(--bar-avg));
+    }
+
+    .bar-fill.p95 {
+      background: linear-gradient(90deg, #10b981, var(--bar-p95));
+    }
+
+    .bar-fill.p1 {
+      background: linear-gradient(90deg, #f59e0b, var(--bar-p1));
+    }
+
+    .bar-val-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .bar-val {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .bar-val.secondary {
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .delta-badge {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      line-height: 1.35;
+    }
+
+    .delta-badge.pos {
+      color: var(--pos);
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .delta-badge.neg {
+      color: var(--neg);
+      background: rgba(248, 113, 113, 0.12);
+    }
+
+    .delta-badge.neutral {
+      color: var(--text-muted);
+      background: rgba(139, 155, 180, 0.14);
+    }
+
+    .delta-badge.base {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    /* =========================================
+       Summary Table
+       ========================================= */
+    .table-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      min-width: 0;
+    }
+
+    .search-input {
+      background: var(--bg-page);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-family: inherit;
+      font-size: 13px;
+      width: 260px;
+      max-width: 100%;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      text-align: left;
+    }
+
+    thead {
+      background: var(--bg-surface-2);
+    }
+
+    th {
+      padding: 11px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    th:hover {
+      color: var(--text-main);
+    }
+
+    th.no-sort {
+      cursor: default;
+    }
+
+    th.no-sort:hover {
+      color: var(--text-muted);
+    }
+
+    th.num,
+    td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    th .sort-arrow {
+      display: inline-block;
+      margin-left: 4px;
+      color: var(--accent);
+      font-size: 11px;
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(35, 45, 64, 0.7);
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      background: var(--bg-row);
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--bg-row-hover);
+    }
+
+    tbody tr.is-base {
+      background: var(--bg-row-base);
+    }
+
+    .td-metric {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      line-height: 1.2;
+    }
+
+    .td-delta {
+      font-size: 10.5px;
+      padding: 1px 5px;
+    }
+
+    .val-avg {
+      font-weight: 700;
+      color: var(--bar-avg);
+    }
+
+    .val-p95 {
+      font-weight: 600;
+      color: var(--bar-p95);
+    }
+
+    .val-p1 {
+      font-weight: 600;
+      color: var(--bar-p1);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* =========================================
+       Responsive Breakpoints
+       ========================================= */
+    @media (max-width: 860px) {
+      .chart-row {
+        grid-template-columns: 32px minmax(0, 1fr);
+        gap: 12px;
+      }
+
+      .bars-stack {
+        grid-column: 1 / -1;
+      }
+
+      .controls-right {
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .tabs-bar {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .tab-btn {
+        width: 100%;
+      }
+
+      .controls-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .preset-group {
+        display: flex;
+        width: 100%;
+      }
+
+      .preset-btn {
+        flex: 1;
+        text-align: center;
+      }
+
+      .controls-right {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        width: 100%;
+      }
+
+      .control-field {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 5px;
+        width: 100%;
+      }
+
+      .control-field select {
+        width: 100%;
+        max-width: 100%;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+
+      .search-input {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 16px 12px 40px;
+      }
+
+      .card {
+        padding: 14px;
+      }
+
+      .chart-row {
+        padding: 12px;
+      }
+
+      .bar-line {
+        grid-template-columns: 52px minmax(0, 1fr) 96px;
+        gap: 6px;
+      }
+
+      .bar-label {
+        font-size: 11px;
+      }
+
+      .bar-val {
+        font-size: 12px;
+      }
+
+      .bar-val-wrap {
+        gap: 4px;
+      }
+
+      .delta-badge {
+        font-size: 10px;
+        padding: 1px 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Main Header -->
+    <header class="header">
+      <h1>Результаты <span>бенчмарков</span></h1>
+    </header>
+
+    <!-- Game Tabs -->
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn active" data-game="sottr" role="tab" aria-selected="true">
+        Shadow of the Tomb Raider (Demo)
+      </button>
+      <button class="tab-btn" data-game="cs2" role="tab" aria-selected="false">
+        Counter-Strike 2 (Benchmark Map Dust2)
+      </button>
+    </nav>
+
+    <!-- Controls Bar -->
+    <section class="controls-bar">
+      <div class="preset-group" id="presetGroup">
+        <button class="preset-btn active" data-preset="low">Минималки</button>
+        <button class="preset-btn" data-preset="high">Высокие</button>
+      </div>
+
+      <div class="controls-right">
+        <label class="control-field">
+          <span>База сравнения %:</span>
+          <select id="baseSelect"></select>
+        </label>
+
+        <label class="control-field">
+          <span>Сортировка:</span>
+          <select id="sortSelect"></select>
+        </label>
+      </div>
+    </section>
+
+    <!-- Chart Card -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="chartTitle"></h2>
+          <p class="card-hint">Нажмите на любую строку, чтобы выбрать её как базу (сравнение по всем метрикам FPS)</p>
+        </div>
+        <div class="legend" id="chartLegend"></div>
+      </div>
+      <div class="chart-list" id="chartList"></div>
+    </section>
+
+    <!-- Summary Table Card -->
+    <section class="card">
+      <div class="table-header-bar">
+        <h2 class="card-title" style="margin-bottom: 0;">Сводная таблица</h2>
+        <input type="text" id="searchInput" class="search-input" placeholder="Поиск по нику, CPU, ОЗУ..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* =========================================
+       Benchmark Dataset
+       ========================================= */
+    const DATA = {
+      sottr: {
+        low: [
+          { id: "sottr-low-don", user: "Дон Пэдро", cpu: "Ryzen 7 9800X3D", brand: "amd-x3d", ram: "48 ГБ DDR5-6200 CL30", avg: 372, p95: 294, p1: 284 },
+          { id: "sottr-low-9850x3d", user: "", cpu: "9850X3D", brand: "amd-x3d", ram: "64 ГБ DDR5-6000 CL32", avg: 371, p95: 292, p1: 274 },
+          { id: "sottr-low-alex", user: "Александр", cpu: "Ryzen 7 9800X3D (-20 Curve)", brand: "amd-x3d", ram: "64 ГБ DDR5-6000 CL30", avg: 355, p95: 278, p1: 270 },
+          { id: "sottr-low-mono", user: "Monoroh316", cpu: "Ryzen 7 9800X3D", brand: "amd-x3d", ram: "64 ГБ DDR5-6000 CL30", avg: 348, p95: 280, p1: 259 },
+          { id: "sottr-low-alm", user: "Almighty One", cpu: "Ryzen 7 9800X3D (-30 Curve)", brand: "amd-x3d", ram: "32 ГБ DDR5-6000 CL30", avg: 342, p95: 273, p1: 256 },
+          { id: "sottr-low-leeds", user: "Leeds", cpu: "Ryzen 7 5700X3D", brand: "amd-x3d", ram: "16 ГБ DDR4-3200 CL16", avg: 265, p95: 204, p1: 190 },
+          { id: "sottr-low-rabbit", user: "B_Rabbit", cpu: "Ryzen 9 5950X (CCD0 4525 МГц, CCD1 4450 МГц)", brand: "amd", ram: "32 ГБ DDR4-3800 CL16", avg: 262, p95: 193, p1: 187 },
+          { id: "sottr-low-rick", user: "Rick Dalton", cpu: "Ryzen 7 5700X3D", brand: "amd-x3d", ram: "32 ГБ DDR4-3200 CL16", avg: 253, p95: 198, p1: 185 },
+          { id: "sottr-low-spider-53", user: "Spider-Super", cpu: "Ryzen 5 7500F (5.3 ГГц)", brand: "amd", ram: "32 ГБ DDR5-6000 CL30", avg: 241, p95: 182, p1: 175 },
+          { id: "sottr-low-spider-pbo", user: "Spider-Super", cpu: "Ryzen 5 7500F (PBO)", brand: "amd", ram: "32 ГБ DDR5-6000 CL30", avg: 236, p95: 176, p1: 168 },
+          { id: "sottr-low-mtl", user: "MTL", cpu: "Core i5-14600KF", brand: "intel", ram: "32 ГБ DDR4-4000 CL18", avg: 230, p95: 177, p1: 172 },
+          { id: "sottr-low-kellgrin", user: "Kellgrin", cpu: "Ryzen 7 5700X (4,7 ГГц)", brand: "amd", ram: "32 ГБ DDR4-3733 CL16", avg: 222, p95: 162, p1: 156 }
+        ],
+        high: [
+          { id: "sottr-high-leeds", user: "Leeds", cpu: "Ryzen 7 5700X3D", brand: "amd-x3d", ram: "16 ГБ DDR4-3200 CL16", avg: 252, p95: 181, p1: 172 },
+          { id: "sottr-high-rabbit", user: "B_Rabbit", cpu: "Ryzen 9 5950X (CCD0 4525 МГц, CCD1 4450 МГц)", brand: "amd", ram: "32 ГБ DDR4-3800 CL16", avg: 259, p95: 179, p1: 173 },
+          { id: "sottr-high-spider-53", user: "Spider-Super", cpu: "Ryzen 5 7500F (5.3 ГГц)", brand: "amd", ram: "32 ГБ DDR5-6000 CL30", avg: 239, p95: 166, p1: 158 },
+          { id: "sottr-high-rick", user: "Rick Dalton", cpu: "Ryzen 7 5700X3D", brand: "amd-x3d", ram: "32 ГБ DDR4-3200 CL16", avg: 238, p95: 169, p1: 158 },
+          { id: "sottr-high-spider-pbo", user: "Spider-Super", cpu: "Ryzen 5 7500F (PBO)", brand: "amd", ram: "32 ГБ DDR5-6000 CL30", avg: 228, p95: 158, p1: 150 },
+          { id: "sottr-high-mtl", user: "MTL", cpu: "Core i5-14600KF", brand: "intel", ram: "32 ГБ DDR4-4000 CL18", avg: 219, p95: 162, p1: 157 }
+        ]
+      },
+      cs2: [
+        { id: "cs2-don", user: "Дон Пэдро", cpu: "Ryzen 7 9800X3D", brand: "amd-x3d", ram: "48 ГБ DDR5-6200 CL30", res: "1280×720 (16:9)", avg: 999.0, p1: 340.0 },
+        { id: "cs2-gawer", user: "GaweR", cpu: "Ryzen 7 7800X3D (андервольт)", brand: "amd-x3d", ram: "32 ГБ DDR5-6000 CL30", res: "1280×960 (4:3)", avg: 928.4, p1: 316.2 },
+        { id: "cs2-alm", user: "Almighty One", cpu: "Ryzen 7 9800X3D (-30 Curve)", brand: "amd-x3d", ram: "32 ГБ DDR5-6000 CL30", res: "1280×720 (16:9)", avg: 896.5, p1: 319.2 },
+        { id: "cs2-spider-53", user: "Spider-Super", cpu: "Ryzen 5 7500F (5.3 ГГц)", brand: "amd", ram: "32 ГБ DDR5-6000 CL30", res: "1280×720 (16:9)", avg: 844.3, p1: 298.9 },
+        { id: "cs2-niko", user: "Nikoliasik_Zeus", cpu: "Ryzen 9 9950X (-10 Curve, +200 МГц)", brand: "amd", ram: "64 ГБ DDR5-4400 CL34", res: "3440×1440 (21:9)", avg: 825.7, p1: 226.8 },
+        { id: "cs2-mtl-6p2e", user: "MTL", cpu: "Core i5-14600KF (6P+2E cores)", brand: "intel", ram: "32 ГБ DDR4-4000 CL18", res: "1280×720 (16:9)", avg: 772.0, p1: 267.0 },
+        { id: "cs2-spider-pbo", user: "Spider-Super", cpu: "Ryzen 5 7500F (PBO)", brand: "amd", ram: "32 ГБ DDR5-6000 CL30", res: "1280×720 (16:9)", avg: 771.1, p1: 230.9 },
+        { id: "cs2-mtl", user: "MTL", cpu: "Core i5-14600KF", brand: "intel", ram: "32 ГБ DDR4-4000 CL18", res: "1280×720 (16:9)", avg: 726.2, p1: 259.1 },
+        { id: "cs2-leeds", user: "Leeds", cpu: "Ryzen 7 5700X3D", brand: "amd-x3d", ram: "16 ГБ DDR4-3200 CL16", res: "1280×720 (16:9)", avg: 694.0, p1: 230.0 },
+        { id: "cs2-rick", user: "Rick Dalton", cpu: "Ryzen 7 5700X3D", brand: "amd-x3d", ram: "32 ГБ DDR4-3200 CL16", res: "1280×720 (16:9)", avg: 665.8, p1: 224.4 },
+        { id: "cs2-steam-deck", user: "Steam Deck", cpu: "AMD Zen 2 APU (4c/8t)", brand: "amd", ram: "16 ГБ LPDDR5", res: "1280×800 (16:10)", avg: 137.0, p1: 81.3 },
+        { id: "cs2-mba-m4", user: "MacBook Air M4", cpu: "Apple M4 (10-core)", brand: "apple", ram: "16 ГБ LPDDR5X", res: "1280×720 (16:9)", avg: 103.1, p1: 65.1 }
+      ]
+    };
+
+    /* =========================================
+       Application State
+       ========================================= */
+    const state = {
+      game: "sottr",
+      preset: "low",
+      baseId: "",
+      sortBy: "avg",
+      sortDir: "desc",
+      search: ""
+    };
+
+    /* =========================================
+       DOM References
+       ========================================= */
+    const elTabs = document.querySelectorAll(".tab-btn");
+    const elPresetGroup = document.getElementById("presetGroup");
+    const elPresetBtns = document.querySelectorAll(".preset-btn");
+    const elBaseSelect = document.getElementById("baseSelect");
+    const elSortSelect = document.getElementById("sortSelect");
+    const elChartTitle = document.getElementById("chartTitle");
+    const elChartLegend = document.getElementById("chartLegend");
+    const elChartList = document.getElementById("chartList");
+    const elSearchInput = document.getElementById("searchInput");
+    const elTableHead = document.getElementById("tableHead");
+    const elTableBody = document.getElementById("tableBody");
+
+    /* =========================================
+       Helpers
+       ========================================= */
+    function getCurrentItems() {
+      if (state.game === "sottr") {
+        return DATA.sottr[state.preset].slice();
+      }
+      return DATA.cs2.slice();
+    }
+
+    function formatVal(val) {
+      if (val === null || val === undefined) return "н/д";
+      return state.game === "cs2" ? val.toFixed(1) : String(Math.round(val));
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getSortedItems(items) {
+      const key = state.sortBy;
+      const dir = state.sortDir === "asc" ? 1 : -1;
+      return items.slice().sort((a, b) => {
+        const va = a[key];
+        const vb = b[key];
+        if (typeof va === "string" || typeof vb === "string") {
+          return String(va || "").localeCompare(String(vb || ""), "ru") * dir;
+        }
+        return ((va || 0) - (vb || 0)) * dir;
+      });
+    }
+
+    /**
+     * Calculate independent percentage delta against the base item
+     * for a specific metric ('avg', 'p95', or 'p1').
+     */
+    function getMetricDelta(item, baseItem, metric) {
+      if (!baseItem) return null;
+      if (item.id === baseItem.id) {
+        return { text: "0.0%", cls: "base" };
+      }
+      const val = item[metric];
+      const baseVal = baseItem[metric];
+      if (val === null || val === undefined || !baseVal) return null;
+      const diff = ((val - baseVal) / baseVal) * 100;
+      if (Math.abs(diff) < 0.05) {
+        return { text: "0.0%", cls: "neutral" };
+      }
+      const sign = diff > 0 ? "+" : "";
+      return {
+        text: `${sign}${diff.toFixed(1)}%`,
+        cls: diff > 0 ? "pos" : "neg"
+      };
+    }
+
+    function renderDeltaBadge(delta, extraClass = "") {
+      if (!delta) return "";
+      const cls = extraClass ? `delta-badge ${delta.cls} ${extraClass}` : `delta-badge ${delta.cls}`;
+      return `<span class="${cls}">${escapeHtml(delta.text)}</span>`;
+    }
+
+    /* =========================================
+       Populate Controls
+       ========================================= */
+    function populateControls() {
+      const isSottr = state.game === "sottr";
+      elPresetGroup.classList.toggle("hidden", !isSottr);
+
+      // Base comparison dropdown
+      const items = getCurrentItems().sort((a, b) => b.avg - a.avg);
+      let baseOptions = `<option value="">Без базы</option>`;
+      items.forEach((item) => {
+        const label = item.user ? `${item.user} (${item.cpu})` : item.cpu;
+        const selected = item.id === state.baseId ? " selected" : "";
+        baseOptions += `<option value="${escapeHtml(item.id)}"${selected}>${escapeHtml(label)}</option>`;
+      });
+      elBaseSelect.innerHTML = baseOptions;
+
+      // Sort dropdown
+      const sortOptions = isSottr
+        ? [
+            { value: "avg", label: "По Avg FPS" },
+            { value: "p95", label: "По 95% FPS" },
+            { value: "p1", label: "По 1% (Мин.)" }
+          ]
+        : [
+            { value: "avg", label: "По Avg FPS" },
+            { value: "p1", label: "По 1% (P1)" }
+          ];
+
+      if (!sortOptions.some((o) => o.value === state.sortBy) && ["avg", "p95", "p1"].includes(state.sortBy)) {
+        state.sortBy = "avg";
+      }
+
+      elSortSelect.innerHTML = sortOptions
+        .map((opt) => {
+          const selected = opt.value === state.sortBy ? " selected" : "";
+          return `<option value="${opt.value}"${selected}>${opt.label}</option>`;
+        })
+        .join("");
+    }
+
+    /* =========================================
+       Render Chart
+       ========================================= */
+    function renderChart() {
+      const isSottr = state.game === "sottr";
+      const items = getCurrentItems();
+      const sorted = getSortedItems(items);
+      const baseItem = items.find((x) => x.id === state.baseId) || null;
+      const maxVal = Math.max(...items.map((x) => x.avg || 0), 1);
+
+      // Chart title
+      if (isSottr) {
+        const presetName = state.preset === "low" ? "Минималки" : "Высокие";
+        elChartTitle.textContent = `Shadow of the Tomb Raider (Demo) — ${presetName}`;
+      } else {
+        elChartTitle.textContent = "Counter-Strike 2 (Benchmark Map Dust2)";
+      }
+
+      // Legend
+      elChartLegend.innerHTML = isSottr
+        ? `
+          <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Avg</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p95)"></span>95%</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>1% (Мин.)</span>
+        `
+        : `
+          <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Avg</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>1% (P1)</span>
+        `;
+
+      // Rows
+      elChartList.innerHTML = sorted
+        .map((item, idx) => {
+          const rank = idx + 1;
+          const isBase = baseItem && baseItem.id === item.id;
+          const avgWidth = Math.max(0, Math.min(100, ((item.avg || 0) / maxVal) * 100)).toFixed(2);
+          const p95Width = isSottr ? Math.max(0, Math.min(100, ((item.p95 || 0) / maxVal) * 100)).toFixed(2) : "0";
+          const p1Width = Math.max(0, Math.min(100, ((item.p1 || 0) / maxVal) * 100)).toFixed(2);
+
+          // Independent deltas per metric
+          const avgDeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "avg"));
+          const p95DeltaHtml = isSottr ? renderDeltaBadge(getMetricDelta(item, baseItem, "p95")) : "";
+          const p1DeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "p1"));
+
+          // Special display rule: if user is empty, show CPU as plain .user-name without .cpu-tag badge
+          const userTopHtml = item.user
+            ? `<span class="user-name">${escapeHtml(item.user)}</span><span class="cpu-tag ${escapeHtml(item.brand)}">${escapeHtml(item.cpu)}</span>`
+            : `<span class="user-name">${escapeHtml(item.cpu)}</span>`;
+
+          const ramHtml = item.ram ? `<span>${escapeHtml(item.ram)}</span>` : "";
+
+          // Render resolution pill only for CS2
+          const resHtml = !isSottr && item.res ? `<span class="res-pill">${escapeHtml(item.res)}</span>` : "";
+
+          const barsHtml = isSottr
+            ? `
+              <div class="bar-line">
+                <span class="bar-label">Avg</span>
+                <div class="bar-track"><div class="bar-fill avg" data-width="${avgWidth}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.avg)}</span>${avgDeltaHtml}</div>
+              </div>
+              <div class="bar-line">
+                <span class="bar-label">95%</span>
+                <div class="bar-track"><div class="bar-fill p95" data-width="${p95Width}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p95)}</span>${p95DeltaHtml}</div>
+              </div>
+              <div class="bar-line">
+                <span class="bar-label">1% (Мин.)</span>
+                <div class="bar-track"><div class="bar-fill p1" data-width="${p1Width}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p1)}</span>${p1DeltaHtml}</div>
+              </div>
+            `
+            : `
+              <div class="bar-line">
+                <span class="bar-label">Avg</span>
+                <div class="bar-track"><div class="bar-fill avg" data-width="${avgWidth}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.avg)}</span>${avgDeltaHtml}</div>
+              </div>
+              <div class="bar-line">
+                <span class="bar-label">1% (P1)</span>
+                <div class="bar-track"><div class="bar-fill p1" data-width="${p1Width}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p1)}</span>${p1DeltaHtml}</div>
+              </div>
+            `;
+
+          return `
+            <div class="chart-row${isBase ? " is-base" : ""}" data-id="${escapeHtml(item.id)}">
+              <div class="rank-badge">${rank}</div>
+              <div class="user-meta">
+                <div class="user-top">
+                  ${userTopHtml}
+                </div>
+                <div class="user-sub">
+                  ${ramHtml}
+                  ${resHtml}
+                </div>
+              </div>
+              <div class="bars-stack">
+                ${barsHtml}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      // Animate bar widths
+      requestAnimationFrame(() => {
+        elChartList.querySelectorAll(".bar-fill").forEach((bar) => {
+          bar.style.width = bar.getAttribute("data-width");
+        });
+      });
+
+      // Row click toggles 100% base
+      elChartList.querySelectorAll(".chart-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          const clickedId = row.getAttribute("data-id");
+          state.baseId = state.baseId === clickedId ? "" : clickedId;
+          elBaseSelect.value = state.baseId;
+          renderAll();
+        });
+      });
+    }
+
+    /* =========================================
+       Render Summary Table
+       ========================================= */
+    function renderTableMetricCell(val, valClass, delta) {
+      const deltaHtml = renderDeltaBadge(delta, "td-delta");
+      return `
+        <td class="num">
+          <div class="td-metric">
+            <span class="${valClass}">${formatVal(val)}</span>
+            ${deltaHtml}
+          </div>
+        </td>
+      `;
+    }
+
+    function renderTable() {
+      const isSottr = state.game === "sottr";
+      const allItems = getCurrentItems();
+      const baseItem = allItems.find((x) => x.id === state.baseId) || null;
+
+      const columns = isSottr
+        ? [
+            { key: "user", label: "Юзер", num: false },
+            { key: "cpu", label: "Процессор", num: false },
+            { key: "ram", label: "ОЗУ", num: false },
+            { key: "avg", label: "Avg FPS", num: true },
+            { key: "p95", label: "95% FPS", num: true },
+            { key: "p1", label: "1% (Мин.)", num: true }
+          ]
+        : [
+            { key: "user", label: "Юзер", num: false },
+            { key: "cpu", label: "Процессор", num: false },
+            { key: "ram", label: "ОЗУ", num: false },
+            { key: "res", label: "Разрешение", num: false },
+            { key: "avg", label: "Avg FPS", num: true },
+            { key: "p1", label: "1% (P1)", num: true }
+          ];
+
+      elTableHead.innerHTML =
+        "<tr>" +
+        columns
+          .map((col) => {
+            const isSorted = state.sortBy === col.key;
+            const arrow = isSorted ? (state.sortDir === "desc" ? "▼" : "▲") : "";
+            const clsAttr = col.num ? ' class="num"' : "";
+            return `<th${clsAttr} data-sort="${col.key}">${col.label}${arrow ? `<span class="sort-arrow">${arrow}</span>` : ""}</th>`;
+          })
+          .join("") +
+        "</tr>";
+
+      // Sortable column header click handlers
+      elTableHead.querySelectorAll("th[data-sort]").forEach((th) => {
+        th.addEventListener("click", () => {
+          const key = th.getAttribute("data-sort");
+          if (state.sortBy === key) {
+            state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+          } else {
+            state.sortBy = key;
+            state.sortDir = ["user", "cpu", "ram", "res"].includes(key) ? "asc" : "desc";
+          }
+          if (["avg", "p95", "p1"].includes(state.sortBy)) {
+            elSortSelect.value = state.sortBy;
+          }
+          renderAll();
+        });
+      });
+
+      // Live search filter
+      const q = state.search.trim().toLowerCase();
+      const filtered = allItems.filter((item) => {
+        if (!q) return true;
+        const haystack = [item.user, item.cpu, item.ram, isSottr ? "" : item.res || ""]
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(q);
+      });
+
+      const sorted = getSortedItems(filtered);
+
+      if (sorted.length === 0) {
+        elTableBody.innerHTML = `<tr><td colspan="${columns.length}" class="empty-state">Ничего не найдено по запросу «${escapeHtml(state.search)}»</td></tr>`;
+        return;
+      }
+
+      elTableBody.innerHTML = sorted
+        .map((item) => {
+          const isBase = baseItem && baseItem.id === item.id;
+
+          // Show muted dash "—" when user is empty (e.g., 9850X3D)
+          const userCellHtml = item.user
+            ? `<strong>${escapeHtml(item.user)}</strong>`
+            : `<span style="color: var(--text-muted)">—</span>`;
+
+          const cpuCellHtml = item.cpu
+            ? `<span class="cpu-tag ${escapeHtml(item.brand)}">${escapeHtml(item.cpu)}</span>`
+            : `<span style="color: var(--text-muted)">—</span>`;
+
+          const ramCellHtml = item.ram
+            ? escapeHtml(item.ram)
+            : `<span style="color: var(--text-muted)">—</span>`;
+
+          const avgCell = renderTableMetricCell(item.avg, "val-avg", getMetricDelta(item, baseItem, "avg"));
+          const p1Cell = renderTableMetricCell(item.p1, "val-p1", getMetricDelta(item, baseItem, "p1"));
+
+          if (isSottr) {
+            const p95Cell = renderTableMetricCell(item.p95, "val-p95", getMetricDelta(item, baseItem, "p95"));
+            return `
+              <tr class="${isBase ? "is-base" : ""}" data-id="${escapeHtml(item.id)}">
+                <td>${userCellHtml}</td>
+                <td>${cpuCellHtml}</td>
+                <td>${ramCellHtml}</td>
+                ${avgCell}
+                ${p95Cell}
+                ${p1Cell}
+              </tr>
+            `;
+          } else {
+            return `
+              <tr class="${isBase ? "is-base" : ""}" data-id="${escapeHtml(item.id)}">
+                <td>${userCellHtml}</td>
+                <td>${cpuCellHtml}</td>
+                <td>${ramCellHtml}</td>
+                <td><span class="res-pill">${escapeHtml(item.res)}</span></td>
+                ${avgCell}
+                ${p1Cell}
+              </tr>
+            `;
+          }
+        })
+        .join("");
+
+      // Table row click toggles 100% base
+      elTableBody.querySelectorAll("tr[data-id]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const clickedId = tr.getAttribute("data-id");
+          state.baseId = state.baseId === clickedId ? "" : clickedId;
+          elBaseSelect.value = state.baseId;
+          renderAll();
+        });
+      });
+    }
+
+    function renderAll() {
+      populateControls();
+      renderChart();
+      renderTable();
+    }
+
+    /* =========================================
+       Event Listeners
+       ========================================= */
+    elTabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const game = btn.getAttribute("data-game");
+        if (state.game === game) return;
+        state.game = game;
+        state.baseId = "";
+        state.sortBy = "avg";
+        state.sortDir = "desc";
+        elTabs.forEach((b) => {
+          const active = b.getAttribute("data-game") === game;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        renderAll();
+      });
+    });
+
+    elPresetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const preset = btn.getAttribute("data-preset");
+        if (state.preset === preset) return;
+        state.preset = preset;
+        state.baseId = "";
+        elPresetBtns.forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-preset") === preset);
+        });
+        renderAll();
+      });
+    });
+
+    elBaseSelect.addEventListener("change", () => {
+      state.baseId = elBaseSelect.value;
+      renderChart();
+      renderTable();
+    });
+
+    elSortSelect.addEventListener("change", () => {
+      state.sortBy = elSortSelect.value;
+      state.sortDir = "desc";
+      renderChart();
+      renderTable();
+    });
+
+    elSearchInput.addEventListener("input", () => {
+      state.search = elSearchInput.value;
+      renderTable();
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
