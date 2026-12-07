@@ -829,6 +829,15 @@
       <button class="tab-btn" data-game="cs2" role="tab" aria-selected="false">
         Counter-Strike 2 (Benchmark Map Dust2)
       </button>
+      <button class="tab-btn" data-game="riftbreaker" role="tab" aria-selected="false">
+        The Riftbreaker
+      </button>
+      <button class="tab-btn" data-game="marvelrivals" role="tab" aria-selected="false">
+        Marvel Rivals
+      </button>
+      <button class="tab-btn" data-game="hzd" role="tab" aria-selected="false">
+        Horizon Zero Dawn Remastered
+      </button>
       <button class="tab-btn" data-game="xmrig" role="tab" aria-selected="false">
         Monero (xmrig)
       </button>
@@ -924,6 +933,19 @@
         { id: "cs2-steam-deck", user: "Steam Deck", cpu: "AMD Zen 2 APU (4c/8t)", brand: "amd", ram: "16 ГБ LPDDR5", res: "1280×800 (16:10)", avg: 137.0, p1: 81.3 },
         { id: "cs2-mba-m4", user: "MacBook Air M4", cpu: "Apple M4 (10-core)", brand: "apple", ram: "16 ГБ LPDDR5X", res: "1280×720 (16:9)", avg: 103.1, p1: 65.1 }
       ],
+      riftbreaker: [
+        { id: "rb-mono", user: "Monoroh316", cpu: "Ryzen 7 9800X3D", brand: "amd-x3d", ram: "64 ГБ DDR5-6000 CL30", avg: 300.70, p1: 203.02, p01: 167.57, cpuTime: 15.82 },
+        { id: "rb-don", user: "Дон Пэдро", cpu: "Ryzen 7 9800X3D", brand: "amd-x3d", ram: "48 ГБ DDR5-6200 CL30", avg: 297.57, p1: 199.24, p01: 158.69, cpuTime: 16.06 },
+        { id: "rb-leeds", user: "Leeds", cpu: "Ryzen 7 5700X3D", brand: "amd-x3d", ram: "16 ГБ DDR4-3200 CL16", avg: 178.75, p1: 106.90, p01: 66.74, cpuTime: 24.64 }
+      ],
+      marvelrivals: [
+        { id: "mr-don", user: "Дон Пэдро", cpu: "Ryzen 7 9800X3D", brand: "amd-x3d", ram: "48 ГБ DDR5-6200 CL30", avg: 410, p1: 299, frameTime: 2 },
+        { id: "mr-mono", user: "Monoroh316", cpu: "Ryzen 7 9800X3D", brand: "amd-x3d", ram: "64 ГБ DDR5-6000 CL30", avg: 392, p1: 292, frameTime: 3 }
+      ],
+      hzd: [
+        { id: "hzd-spider-53", user: "Spider-Super", cpu: "Ryzen 5 7500F (FIX 5.3 ГГц)", brand: "amd", ram: "32 ГБ DDR5-6000 CL30", avg: 157, p95: 115, p99: 104 },
+        { id: "hzd-spider-pbo", user: "Spider-Super", cpu: "Ryzen 5 7500F (PBO)", brand: "amd", ram: "32 ГБ DDR5-6000 CL30", avg: 147, p95: 108, p99: 98 }
+      ],
       xmrig: [
         { id: "xmrig-rabbit", user: "B_Rabbit", cpu: "Ryzen 9 5950X (CCD0 4525 МГц, CCD1 4450 МГц)", brand: "amd", ram: "32 ГБ DDR4-3800 CL16", hashrate: 18000 },
         { id: "xmrig-rick-5800x", user: "Rick Dalton", cpu: "Ryzen 7 5800X (4.45 GHz)", brand: "amd", ram: "16 ГБ DDR4-3733 CL15", hashrate: 9400 },
@@ -971,12 +993,23 @@
       if (state.game === "xmrig") {
         return DATA.xmrig.slice();
       }
+      if (state.game === "riftbreaker") {
+        return DATA.riftbreaker.slice();
+      }
+      if (state.game === "marvelrivals") {
+        return DATA.marvelrivals.slice();
+      }
+      if (state.game === "hzd") {
+        return DATA.hzd.slice();
+      }
       return DATA.cs2.slice();
     }
 
     function formatVal(val) {
       if (val === null || val === undefined) return "н/д";
-      return state.game === "cs2" ? val.toFixed(1) : String(Math.round(val));
+      if (state.game === "cs2") return val.toFixed(1);
+      if (state.game === "riftbreaker") return val.toFixed(2);
+      return String(Math.round(val));
     }
 
     function escapeHtml(str) {
@@ -1002,7 +1035,7 @@
 
     /**
      * Calculate independent percentage delta against the base item
-     * for a specific metric ('avg', 'p95', or 'p1').
+     * for a specific metric ('avg', 'p95', 'p1', 'p01', 'p99', or 'hashrate').
      */
     function getMetricDelta(item, baseItem, metric) {
       if (!baseItem) return null;
@@ -1035,6 +1068,9 @@
     function populateControls() {
       const isSottr = state.game === "sottr";
       const isXmrig = state.game === "xmrig";
+      const isRiftbreaker = state.game === "riftbreaker";
+      const isMarvelRivals = state.game === "marvelrivals";
+      const isHzd = state.game === "hzd";
       const primaryMetric = isXmrig ? "hashrate" : "avg";
       elPresetGroup.classList.toggle("hidden", !isSottr);
 
@@ -1059,12 +1095,29 @@
           ? [
               { value: "hashrate", label: "По хэшрейту (H/s)" }
             ]
-          : [
-              { value: "avg", label: "По Avg FPS" },
-              { value: "p1", label: "По 1% (P1)" }
-            ];
+          : isRiftbreaker
+            ? [
+                { value: "avg", label: "По Avg FPS" },
+                { value: "p1", label: "По 1% Low" },
+                { value: "p01", label: "По 0.1% Low" }
+              ]
+            : isMarvelRivals
+              ? [
+                  { value: "avg", label: "По Avg FPS" },
+                  { value: "p1", label: "По 1% Low FPS" }
+                ]
+              : isHzd
+                ? [
+                    { value: "avg", label: "По Avg FPS" },
+                    { value: "p95", label: "По 95% FPS" },
+                    { value: "p99", label: "По 99% (1% Low)" }
+                  ]
+                : [
+                    { value: "avg", label: "По Avg FPS" },
+                    { value: "p1", label: "По 1% (P1)" }
+                  ];
 
-      if (!sortOptions.some((o) => o.value === state.sortBy) && ["avg", "p95", "p1", "hashrate"].includes(state.sortBy)) {
+      if (!sortOptions.some((o) => o.value === state.sortBy) && ["avg", "p95", "p1", "p01", "p99", "hashrate"].includes(state.sortBy)) {
         state.sortBy = primaryMetric;
       }
 
@@ -1082,6 +1135,9 @@
     function renderChart() {
       const isSottr = state.game === "sottr";
       const isXmrig = state.game === "xmrig";
+      const isRiftbreaker = state.game === "riftbreaker";
+      const isMarvelRivals = state.game === "marvelrivals";
+      const isHzd = state.game === "hzd";
       const primaryMetric = isXmrig ? "hashrate" : "avg";
       const items = getCurrentItems();
       const sorted = getSortedItems(items);
@@ -1096,6 +1152,15 @@
       } else if (isXmrig) {
         elChartTitle.textContent = "Monero (xmrig)";
         elChartHint.textContent = "Нажмите на любую строку, чтобы выбрать её как базу (сравнение по хэшрейту H/s)";
+      } else if (isRiftbreaker) {
+        elChartTitle.textContent = "The Riftbreaker (CPU Benchmark • 1280×720, Low, DX12, FSR Ultra Performance)";
+        elChartHint.textContent = "Нажмите на любую строку, чтобы выбрать её как базу (сравнение по всем метрикам FPS)";
+      } else if (isMarvelRivals) {
+        elChartTitle.textContent = "Marvel Rivals (Встроенный бенчмарк • Низкие, Epic TSR Ультрапроизводительность, DLSS FG Выкл)";
+        elChartHint.textContent = "Нажмите на любую строку, чтобы выбрать её как базу (сравнение по всем метрикам FPS)";
+      } else if (isHzd) {
+        elChartTitle.textContent = "Horizon Zero Dawn Remastered (Встроенный бенчмарк (ЦП) • Конфигурация: Макс., без генерации кадров)";
+        elChartHint.textContent = "Нажмите на любую строку, чтобы выбрать её как базу (сравнение по всем метрикам FPS)";
       } else {
         elChartTitle.textContent = "Counter-Strike 2 (Benchmark Map Dust2)";
         elChartHint.textContent = "Нажмите на любую строку, чтобы выбрать её как базу (сравнение по всем метрикам FPS)";
@@ -1112,10 +1177,27 @@
           ? `
             <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Хэшрейт (H/s)</span>
           `
-          : `
-            <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Avg</span>
-            <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>1% (P1)</span>
-          `;
+          : isRiftbreaker
+            ? `
+              <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Avg</span>
+              <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p95)"></span>1% Low</span>
+              <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>0.1% Low</span>
+            `
+            : isMarvelRivals
+              ? `
+                <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Avg</span>
+                <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>1% Low</span>
+              `
+              : isHzd
+                ? `
+                  <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Avg</span>
+                  <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p95)"></span>95%</span>
+                  <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>99% (1% Low)</span>
+                `
+                : `
+                  <span class="legend-item"><span class="legend-dot" style="background: var(--bar-avg)"></span>Avg</span>
+                  <span class="legend-item"><span class="legend-dot" style="background: var(--bar-p1)"></span>1% (P1)</span>
+                `;
 
       // Rows
       elChartList.innerHTML = sorted
@@ -1142,6 +1224,58 @@
                 <span class="bar-label">H/s</span>
                 <div class="bar-track"><div class="bar-fill avg" data-width="${hashWidth}%"></div></div>
                 <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.hashrate)}</span>${hashDeltaHtml}</div>
+              </div>
+            `;
+          } else if (isRiftbreaker) {
+            const avgWidth = Math.max(0, Math.min(100, ((item.avg || 0) / maxVal) * 100)).toFixed(2);
+            const p1Width = Math.max(0, Math.min(100, ((item.p1 || 0) / maxVal) * 100)).toFixed(2);
+            const p01Width = Math.max(0, Math.min(100, ((item.p01 || 0) / maxVal) * 100)).toFixed(2);
+
+            const avgDeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "avg"));
+            const p1DeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "p1"));
+            const p01DeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "p01"));
+
+            barsHtml = `
+              <div class="bar-line">
+                <span class="bar-label">Avg</span>
+                <div class="bar-track"><div class="bar-fill avg" data-width="${avgWidth}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.avg)}</span>${avgDeltaHtml}</div>
+              </div>
+              <div class="bar-line">
+                <span class="bar-label">1% Low</span>
+                <div class="bar-track"><div class="bar-fill p95" data-width="${p1Width}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p1)}</span>${p1DeltaHtml}</div>
+              </div>
+              <div class="bar-line">
+                <span class="bar-label">0.1% Low</span>
+                <div class="bar-track"><div class="bar-fill p1" data-width="${p01Width}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p01)}</span>${p01DeltaHtml}</div>
+              </div>
+            `;
+          } else if (isHzd) {
+            const avgWidth = Math.max(0, Math.min(100, ((item.avg || 0) / maxVal) * 100)).toFixed(2);
+            const p95Width = Math.max(0, Math.min(100, ((item.p95 || 0) / maxVal) * 100)).toFixed(2);
+            const p99Width = Math.max(0, Math.min(100, ((item.p99 || 0) / maxVal) * 100)).toFixed(2);
+
+            const avgDeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "avg"));
+            const p95DeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "p95"));
+            const p99DeltaHtml = renderDeltaBadge(getMetricDelta(item, baseItem, "p99"));
+
+            barsHtml = `
+              <div class="bar-line">
+                <span class="bar-label">Avg</span>
+                <div class="bar-track"><div class="bar-fill avg" data-width="${avgWidth}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.avg)}</span>${avgDeltaHtml}</div>
+              </div>
+              <div class="bar-line">
+                <span class="bar-label">95%</span>
+                <div class="bar-track"><div class="bar-fill p95" data-width="${p95Width}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p95)}</span>${p95DeltaHtml}</div>
+              </div>
+              <div class="bar-line">
+                <span class="bar-label">99%</span>
+                <div class="bar-track"><div class="bar-fill p1" data-width="${p99Width}%"></div></div>
+                <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p99)}</span>${p99DeltaHtml}</div>
               </div>
             `;
           } else {
@@ -1179,7 +1313,7 @@
                   <div class="bar-val-wrap"><span class="bar-val">${formatVal(item.avg)}</span>${avgDeltaHtml}</div>
                 </div>
                 <div class="bar-line">
-                  <span class="bar-label">1% (P1)</span>
+                  <span class="bar-label">${isMarvelRivals ? "1% Low" : "1% (P1)"}</span>
                   <div class="bar-track"><div class="bar-fill p1" data-width="${p1Width}%"></div></div>
                   <div class="bar-val-wrap"><span class="bar-val secondary">${formatVal(item.p1)}</span>${p1DeltaHtml}</div>
                 </div>
@@ -1242,6 +1376,9 @@
     function renderTable() {
       const isSottr = state.game === "sottr";
       const isXmrig = state.game === "xmrig";
+      const isRiftbreaker = state.game === "riftbreaker";
+      const isMarvelRivals = state.game === "marvelrivals";
+      const isHzd = state.game === "hzd";
       const allItems = getCurrentItems();
       const baseItem = allItems.find((x) => x.id === state.baseId) || null;
 
@@ -1261,14 +1398,42 @@
               { key: "ram", label: "ОЗУ", num: false },
               { key: "hashrate", label: "Хэшрейт (H/s)", num: true }
             ]
-          : [
-              { key: "user", label: "Юзер", num: false },
-              { key: "cpu", label: "Процессор", num: false },
-              { key: "ram", label: "ОЗУ", num: false },
-              { key: "res", label: "Разрешение", num: false },
-              { key: "avg", label: "Avg FPS", num: true },
-              { key: "p1", label: "1% (P1)", num: true }
-            ];
+          : isRiftbreaker
+            ? [
+                { key: "user", label: "Юзер", num: false },
+                { key: "cpu", label: "Процессор", num: false },
+                { key: "ram", label: "ОЗУ", num: false },
+                { key: "avg", label: "Avg FPS", num: true },
+                { key: "p1", label: "1% Low", num: true },
+                { key: "p01", label: "0.1% Low", num: true },
+                { key: "cpuTime", label: "CPU Time (ms)", num: true }
+              ]
+            : isMarvelRivals
+              ? [
+                  { key: "user", label: "Юзер", num: false },
+                  { key: "cpu", label: "Процессор", num: false },
+                  { key: "ram", label: "ОЗУ", num: false },
+                  { key: "avg", label: "Avg FPS", num: true },
+                  { key: "p1", label: "1% Low FPS", num: true },
+                  { key: "frameTime", label: "Время кадра (мс)", num: true }
+                ]
+              : isHzd
+                ? [
+                    { key: "user", label: "Юзер", num: false },
+                    { key: "cpu", label: "Процессор", num: false },
+                    { key: "ram", label: "ОЗУ", num: false },
+                    { key: "avg", label: "Avg FPS", num: true },
+                    { key: "p95", label: "95% FPS", num: true },
+                    { key: "p99", label: "99% (1% Low)", num: true }
+                  ]
+                : [
+                    { key: "user", label: "Юзер", num: false },
+                    { key: "cpu", label: "Процессор", num: false },
+                    { key: "ram", label: "ОЗУ", num: false },
+                    { key: "res", label: "Разрешение", num: false },
+                    { key: "avg", label: "Avg FPS", num: true },
+                    { key: "p1", label: "1% (P1)", num: true }
+                  ];
 
       elTableHead.innerHTML =
         "<tr>" +
@@ -1292,7 +1457,7 @@
             state.sortBy = key;
             state.sortDir = ["user", "cpu", "ram", "res"].includes(key) ? "asc" : "desc";
           }
-          if (["avg", "p95", "p1", "hashrate"].includes(state.sortBy)) {
+          if (["avg", "p95", "p1", "p01", "p99", "hashrate"].includes(state.sortBy)) {
             elSortSelect.value = state.sortBy;
           }
           renderAll();
@@ -1341,6 +1506,56 @@
                 <td>${cpuCellHtml}</td>
                 <td>${ramCellHtml}</td>
                 ${hashCell}
+              </tr>
+            `;
+          }
+
+          if (isRiftbreaker) {
+            const avgCell = renderTableMetricCell(item.avg, "val-avg", getMetricDelta(item, baseItem, "avg"));
+            const p1Cell = renderTableMetricCell(item.p1, "val-p95", getMetricDelta(item, baseItem, "p1"));
+            const p01Cell = renderTableMetricCell(item.p01, "val-p1", getMetricDelta(item, baseItem, "p01"));
+            const cpuTimeCell = `<td class="num"><span style="color: var(--text-muted)">${item.cpuTime.toFixed(2)} ms</span></td>`;
+            return `
+              <tr class="${isBase ? "is-base" : ""}" data-id="${escapeHtml(item.id)}">
+                <td>${userCellHtml}</td>
+                <td>${cpuCellHtml}</td>
+                <td>${ramCellHtml}</td>
+                ${avgCell}
+                ${p1Cell}
+                ${p01Cell}
+                ${cpuTimeCell}
+              </tr>
+            `;
+          }
+
+          if (isMarvelRivals) {
+            const avgCell = renderTableMetricCell(item.avg, "val-avg", getMetricDelta(item, baseItem, "avg"));
+            const p1Cell = renderTableMetricCell(item.p1, "val-p1", getMetricDelta(item, baseItem, "p1"));
+            const frameTimeCell = `<td class="num"><span style="color: var(--text-muted)">${item.frameTime} мс</span></td>`;
+            return `
+              <tr class="${isBase ? "is-base" : ""}" data-id="${escapeHtml(item.id)}">
+                <td>${userCellHtml}</td>
+                <td>${cpuCellHtml}</td>
+                <td>${ramCellHtml}</td>
+                ${avgCell}
+                ${p1Cell}
+                ${frameTimeCell}
+              </tr>
+            `;
+          }
+
+          if (isHzd) {
+            const avgCell = renderTableMetricCell(item.avg, "val-avg", getMetricDelta(item, baseItem, "avg"));
+            const p95Cell = renderTableMetricCell(item.p95, "val-p95", getMetricDelta(item, baseItem, "p95"));
+            const p99Cell = renderTableMetricCell(item.p99, "val-p1", getMetricDelta(item, baseItem, "p99"));
+            return `
+              <tr class="${isBase ? "is-base" : ""}" data-id="${escapeHtml(item.id)}">
+                <td>${userCellHtml}</td>
+                <td>${cpuCellHtml}</td>
+                <td>${ramCellHtml}</td>
+                ${avgCell}
+                ${p95Cell}
+                ${p99Cell}
               </tr>
             `;
           }
